@@ -46,23 +46,55 @@ namespace DSC.TLink.ITv2.Messages
 
     /// <summary>
     /// 0x0823: a trouble condition started or cleared.
-    /// Observed for the PGM2 2-wire smoke loop:
-    ///   [01 00][01 94][01 00][01] = trouble present, last byte 00 = restored.
+    /// Observed panel-level troubles all share one layout:
+    ///   [01 00][01 code][01 00][state]   state 01 = present, 00 = restored
+    /// with these codes (Neo, 2026-12-08):
+    ///   0x09 AC power fail, 0x87 panel battery (missing), 0x94 PGM2 2-wire smoke loop.
     /// </summary>
     [ITv2Command(ITv2Command.ModuleStatus_Trouble_Detail_Notification)]
     public record NotificationTroubleDetail : IMessageData
     {
-        private static readonly byte[] TwoWireSmokeTroublePrefix = { 0x01, 0x00, 0x01, 0x94, 0x01, 0x00 };
+        public const byte AcPowerFailCode = 0x09;
+        public const byte PanelBatteryCode = 0x87;
+        public const byte TwoWireSmokeLoopCode = 0x94;
 
         public byte[] Data { get; init; } = Array.Empty<byte>();
 
+        /// <summary>
+        /// The trouble code for a panel-level trouble in the observed layout, otherwise null
+        /// (other layouts, e.g. per-zone troubles, are not decoded yet).
+        /// </summary>
         [IgnoreProperty]
-        public bool IsTwoWireSmokeTrouble =>
-            Data.Length == TwoWireSmokeTroublePrefix.Length + 1
-            && Data.AsSpan(0, TwoWireSmokeTroublePrefix.Length).SequenceEqual(TwoWireSmokeTroublePrefix);
+        public byte? PanelTroubleCode =>
+            Data.Length == 7
+            && Data[0] == 0x01 && Data[1] == 0x00
+            && Data[2] == 0x01
+            && Data[4] == 0x01 && Data[5] == 0x00
+                ? Data[3]
+                : null;
+
+        [IgnoreProperty]
+        public bool IsTwoWireSmokeTrouble => PanelTroubleCode == TwoWireSmokeLoopCode;
 
         [IgnoreProperty]
         public bool? Active => Data.Length > 0 ? Data[^1] != 0 : null;
+    }
+
+    /// <summary>
+    /// 0x023F: whether a partition has any trouble present.
+    /// Layout [CompactInt partition][byte flags], non-zero flags = trouble present.
+    /// Not yet seen from this panel; decoded so it can drive a catch-all trouble sensor if it arrives.
+    /// </summary>
+    [ITv2Command(ITv2Command.Notification_Partition_Trouble_Status)]
+    public record NotificationPartitionTroubleStatus : IMessageData
+    {
+        public byte[] Data { get; init; } = Array.Empty<byte>();
+
+        [IgnoreProperty]
+        public int? Partition => RawPayload.ReadCompact(Data, 0, out _);
+
+        [IgnoreProperty]
+        public bool? TroublePresent => RawPayload.ByteAfterCompacts(Data, 1) is byte b ? b != 0 : null;
     }
 
     internal static class RawPayload

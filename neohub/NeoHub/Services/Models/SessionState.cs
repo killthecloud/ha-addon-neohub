@@ -74,5 +74,17 @@ namespace NeoHub.Services.Models
                 : null;
 
         public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
+
+        /// <summary>
+        /// Panel-level trouble codes (0x0823) currently reported as present.
+        /// Lock on the set itself when reading or writing.
+        /// </summary>
+        public HashSet<byte> ActiveTroubleCodes { get; } = new();
+
+        /// <summary>
+        /// The panel's own "troubles present" flag for partition 1, from the status pull
+        /// at connect and from 0x023F notifications.
+        /// </summary>
+        public bool PartitionTroubleFlag { get; set; }
     }
 }

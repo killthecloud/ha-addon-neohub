@@ -11,8 +11,15 @@ namespace NeoHub.Services.Models
         public const byte TwoWireSmoke = 250;
         public const byte TwoWireSmokeTrouble = 251;
         public const byte NoEntryDelay = 252;
+        public const byte AcPowerTrouble = 253;
+        public const byte PanelBatteryTrouble = 254;
+        public const byte PanelTrouble = 255;
 
-        private static readonly byte[] All = { TwoWireSmoke, TwoWireSmokeTrouble, NoEntryDelay };
+        private static readonly byte[] All =
+        {
+            TwoWireSmoke, TwoWireSmokeTrouble, NoEntryDelay,
+            AcPowerTrouble, PanelBatteryTrouble, PanelTrouble
+        };
 
         public static bool IsVirtual(byte zoneNumber) => Array.IndexOf(All, zoneNumber) >= 0;
 
@@ -36,6 +43,24 @@ namespace NeoHub.Services.Models
                 DisplayNameLine1 = "No Entry Delay Armed",
                 VirtualDeviceClass = ""
             },
+            AcPowerTrouble => new ZoneState
+            {
+                ZoneNumber = zoneNumber,
+                DisplayNameLine1 = "AC Power Trouble",
+                VirtualDeviceClass = "safety"
+            },
+            PanelBatteryTrouble => new ZoneState
+            {
+                ZoneNumber = zoneNumber,
+                DisplayNameLine1 = "Panel Battery Trouble",
+                VirtualDeviceClass = "safety"
+            },
+            PanelTrouble => new ZoneState
+            {
+                ZoneNumber = zoneNumber,
+                DisplayNameLine1 = "Panel Trouble",
+                VirtualDeviceClass = "safety"
+            },
             _ => throw new ArgumentOutOfRangeException(nameof(zoneNumber))
         };
 
@@ -47,6 +72,22 @@ namespace NeoHub.Services.Models
                 if (service.GetZone(sessionId, zoneNumber) is null)
                     service.UpdateZone(sessionId, Create(zoneNumber));
             }
+        }
+
+        /// <summary>
+        /// Recomputes the catch-all "Panel Trouble" zone: on while any decoded trouble
+        /// is active or the panel's partition trouble flag is set.
+        /// </summary>
+        public static void RefreshPanelTrouble(IPanelStateService service, string sessionId, DateTime at)
+        {
+            var session = service.GetSession(sessionId);
+            if (session is null) return;
+
+            bool active;
+            lock (session.ActiveTroubleCodes)
+                active = session.ActiveTroubleCodes.Count > 0 || session.PartitionTroubleFlag;
+
+            Set(service, sessionId, PanelTrouble, active, at);
         }
 
         /// <summary>Sets a virtual zone open or closed, creating it if needed.</summary>

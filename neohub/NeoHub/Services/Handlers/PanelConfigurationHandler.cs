@@ -365,8 +365,15 @@ namespace NeoHub.Services.Handlers
 
                 // ArmedWithNoEntryDelay is a two-bit value (Armed | 0x10), so HasFlag needs both bits
                 if (partitionNumber == 1)
+                {
                     VirtualZones.Set(_panelState, sessionId, VirtualZones.NoEntryDelay,
                         s1.HasFlag(ModulePartitionStatus.PartitionStatus1.ArmedWithNoEntryDelay), DateTime.UtcNow);
+
+                    // The panel won't say which troubles are active at connect, only that some are
+                    _panelState.UpdateSession(sessionId, s => s.PartitionTroubleFlag =
+                        s2.HasFlag(ModulePartitionStatus.PartitionStatus2.TroublesPresent));
+                    VirtualZones.RefreshPanelTrouble(_panelState, sessionId, DateTime.UtcNow);
+                }
 
                 _logger.LogDebug("Partition {Partition} Status1=0x{S1:X} Status2=0x{S2:X} → {Status}, IsReady={IsReady}",
                     partitionNumber, (byte)s1, (byte)s2, state.Status, state.IsReady);
