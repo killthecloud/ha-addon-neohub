@@ -55,6 +55,9 @@ namespace NeoHub.Services.Handlers
                 partition.ExitDelayDurationSeconds = 0;
                 partition.ExitDelayAudible = false;
                 partition.ExitDelayUrgent = false;
+
+                // Silencing an alarm with a code is reported as a disarm
+                partition.AlarmActive = false;
             }
 
             partition.LastUpdated = notification.ReceivedAt;

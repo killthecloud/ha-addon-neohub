@@ -311,6 +311,8 @@ namespace NeoHub.Services.Handlers
                 var s1 = response.Status1;
                 var s2 = response.Status2;
 
+                state.AlarmActive = s2.HasFlag(ModulePartitionStatus.PartitionStatus2.PartitionInAlarm);
+
                 // Map flags to status — check in priority order
                 if (s2.HasFlag(ModulePartitionStatus.PartitionStatus2.PartitionInAlarm))
                 {

@@ -20,6 +20,13 @@ namespace NeoHub.Services.Models
         public bool ExitDelayUrgent { get; set; }
 
         /// <summary>
+        /// True while the partition's siren is sounding (set from audible-bell
+        /// notifications and the initial status pull, cleared on bell-off or disarm).
+        /// Kept separate from Status because ready-status notifications reset Status.
+        /// </summary>
+        public bool AlarmActive { get; set; }
+
+        /// <summary>
         /// Whether the partition is in any armed state (including arming during exit delay).
         /// </summary>
         public bool IsArmed => Status is PartitionStatus.ArmedAway
@@ -32,7 +39,9 @@ namespace NeoHub.Services.Models
         /// During exit delay, this returns Arming regardless of the stored Status.
         /// </summary>
         public PartitionStatus EffectiveStatus =>
-            ExitDelayActive && ExitDelayRemaining.HasValue && ExitDelayRemaining.Value > TimeSpan.Zero
+            AlarmActive
+                ? PartitionStatus.Triggered
+                : ExitDelayActive && ExitDelayRemaining.HasValue && ExitDelayRemaining.Value > TimeSpan.Zero
                 ? PartitionStatus.Arming
                 : Status;
 
