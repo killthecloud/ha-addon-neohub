@@ -1,0 +1,23 @@
+# Builds NeoHub on every push and pull request, so a compile error shows up
+# on GitHub (red X) before the Home Assistant app store ever tries to build it.
+name: Build
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v4
+
+      - name: Install .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Build NeoHub (Release)
+        working-directory: neohub
+        run: dotnet build NeoHub/NeoHub.csproj -c Release

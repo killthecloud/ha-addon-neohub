@@ -199,6 +199,9 @@ namespace NeoHub.Services.Handlers
                 var zone = _panelState.GetZone(sessionId, zoneNum)
                     ?? new ZoneState { ZoneNumber = zoneNum };
 
+                if (z < zoneDefs.Count)
+                    zone.Definition = zoneDefs[z];
+
                 // Labels
                 if (z < zoneLabels.Count)
                 {
@@ -311,6 +314,8 @@ namespace NeoHub.Services.Handlers
                 var s1 = response.Status1;
                 var s2 = response.Status2;
 
+                state.AlarmActive = s2.HasFlag(ModulePartitionStatus.PartitionStatus2.PartitionInAlarm);
+
                 // Map flags to status — check in priority order
                 if (s2.HasFlag(ModulePartitionStatus.PartitionStatus2.PartitionInAlarm))
                 {
@@ -358,6 +363,11 @@ namespace NeoHub.Services.Handlers
                 state.LastUpdated = DateTime.UtcNow;
                 _panelState.UpdatePartition(sessionId, state);
 
+                // ArmedWithNoEntryDelay is a two-bit value (Armed | 0x10), so HasFlag needs both bits
+                if (partitionNumber == 1)
+                    VirtualZones.Set(_panelState, sessionId, VirtualZones.NoEntryDelay,
+                        s1.HasFlag(ModulePartitionStatus.PartitionStatus1.ArmedWithNoEntryDelay), DateTime.UtcNow);
+
                 _logger.LogDebug("Partition {Partition} Status1=0x{S1:X} Status2=0x{S2:X} → {Status}, IsReady={IsReady}",
                     partitionNumber, (byte)s1, (byte)s2, state.Status, state.IsReady);
             }
@@ -399,6 +409,9 @@ namespace NeoHub.Services.Handlers
                 var zone = _panelState.GetZone(sessionId, zoneNumber)
                     ?? new ZoneState { ZoneNumber = zoneNumber };
 
+                if (zoneDefs is not null && zoneIndex < zoneDefs.Count)
+                    zone.Definition = zoneDefs[zoneIndex];
+
                 zone.IsOpen = status.HasFlag(ModuleZoneStatus.ZoneStatusEnum.Open);
                 zone.IsFaulted = status.HasFlag(ModuleZoneStatus.ZoneStatusEnum.Fault);
                 zone.IsTampered = status.HasFlag(ModuleZoneStatus.ZoneStatusEnum.Tamper);
@@ -414,6 +427,9 @@ namespace NeoHub.Services.Handlers
 
             _logger.LogInformation("Pulled initial status for {Count} zones",
                 response.ZoneStatusBytes.Length);
+
+            // Make sure the virtual zones exist before Home Assistant asks for full_state
+            VirtualZones.EnsureAll(_panelState, sessionId);
         }
 
         private async Task<T?> RequestAsync<T>(string sessionId, IMessageData request, CancellationToken ct)

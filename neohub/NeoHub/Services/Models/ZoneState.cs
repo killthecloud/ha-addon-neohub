@@ -20,6 +20,17 @@ namespace NeoHub.Services.Models
         public bool IsTampered { get; set; }
         public bool IsBypassed { get; set; }
         public List<byte> Partitions { get; set; } = new(); // Which partitions this zone is associated with
+
+        /// <summary>
+        /// Zone type from the installer configuration, when it has been read.
+        /// </summary>
+        public NeoHub.Services.PanelConfiguration.Sections.ZoneDefinition? Definition { get; set; }
+
+        /// <summary>
+        /// Set only on virtual zones (see <see cref="VirtualZones"/>): the Home Assistant
+        /// device class to report for this sensor.
+        /// </summary>
+        public string? VirtualDeviceClass { get; set; }
         public DateTime LastUpdated { get; set; } = DateTime.UtcNow;
     }
 }
