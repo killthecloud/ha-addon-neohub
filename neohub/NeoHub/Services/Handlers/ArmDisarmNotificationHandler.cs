@@ -62,6 +62,14 @@ namespace NeoHub.Services.Handlers
 
             partition.LastUpdated = notification.ReceivedAt;
 
+            // HA shows No Entry Delay as armed_home (the panel reports it as a Stay mode),
+            // so expose it separately as the "No Entry Delay Armed" virtual zone.
+            var noEntryDelay = msg.ArmMode is ArmingMode.ArmWithNoEntryDelay
+                or ArmingMode.StayArmWithNoEntryDelay
+                or ArmingMode.AwayArmWithNoEntryDelay
+                or ArmingMode.NightArmWithNoEntryDelay;
+            VirtualZones.Set(_service, sessionId, VirtualZones.NoEntryDelay, noEntryDelay, notification.ReceivedAt);
+
             _service.UpdatePartition(sessionId, partition);
 
             return Task.CompletedTask;

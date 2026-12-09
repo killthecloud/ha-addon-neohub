@@ -51,6 +51,10 @@ namespace NeoHub.Services.Handlers
 
             partition.LastUpdated = notification.ReceivedAt;
 
+            // Same reasoning as Status above: ready status means not armed
+            if (_service.GetZone(sessionId, VirtualZones.NoEntryDelay)?.IsOpen == true)
+                VirtualZones.Set(_service, sessionId, VirtualZones.NoEntryDelay, false, notification.ReceivedAt);
+
             _service.UpdatePartition(sessionId, partition);
 
             return Task.CompletedTask;

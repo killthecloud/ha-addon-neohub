@@ -6,6 +6,7 @@ using System.Text.Json;
 using DSC.TLink.ITv2.MediatR;
 using NeoHub.Api.WebSocket.Models;
 using NeoHub.Services;
+using ZoneDefinition = NeoHub.Services.PanelConfiguration.Sections.ZoneDefinition;
 
 namespace NeoHub.Api.WebSocket
 {
@@ -413,8 +414,25 @@ namespace NeoHub.Api.WebSocket
 
         private static string DetermineDeviceClass(Services.Models.ZoneState zone)
         {
-            // TODO: Zone type configuration
-            return "door";
+            if (zone.VirtualDeviceClass is not null)
+                return zone.VirtualDeviceClass;
+
+            // Zone type is only known when the installer configuration has been read
+            return zone.Definition switch
+            {
+                ZoneDefinition.Delayed24HourFire
+                    or ZoneDefinition.Standard24HourFire
+                    or ZoneDefinition.AutoVerifiedFire => "smoke",
+                ZoneDefinition.CO24Hour => "carbon_monoxide",
+                ZoneDefinition.Gas24Hour => "gas",
+                ZoneDefinition.Heat24Hour
+                    or ZoneDefinition.HighTemperature24Hour => "heat",
+                ZoneDefinition.Flood24Hour => "moisture",
+                ZoneDefinition.Interior
+                    or ZoneDefinition.InteriorStayAway
+                    or ZoneDefinition.InteriorDelay => "motion",
+                _ => "door"
+            };
         }
 
         #endregion
